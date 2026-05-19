@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="theme-color" content="#0066cc">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>照片批量水印工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+        html, body { width: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif; background: #f5f5f5; overflow-x: hidden; }
+        body { padding: 0; -webkit-font-smoothing: antialiased; }
+        .container { width: 100%; max-width: 1200px; margin: 0 auto; background: white; min-height: 100vh; }
+        .header { background: linear-gradient(135deg, #0066cc 0%, #004a99 100%); color: white; padding: 20px 16px; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.15); }
+        .header h1 { font-size: 28px; font-weight: 700; margin: 0 0 4px 0; }
+        .header p { font-size: 14px; opacity: 0.95; margin: 0; }
+        .content { padding: 20px 16px; }
+        .info-banner { background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); border-left: 4px solid #0066cc; padding: 14px; border-radius: 8px; margin-bottom: 24px; font-size: 14px; color: #0033aa; line-height: 1.6; }
+        .controls-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; padding: 20px; background: #f9f9f9; border-radius: 8px; }
+        .control-group { display: flex; flex-direction: column; gap: 8px; }
+        .control-label { font-size: 13px; color: #666; font-weight: 600; }
+        input[type="text"], input[type="number"], input[type="color"], input[type="range"], textarea { padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-family: inherit; font-size: 14px; -webkit-appearance: none; appearance: none; background: white; transition: border-color 0.3s; }
+        input[type="text"]:focus, input[type="number"]:focus, textarea:focus { outline: none; border-color: #0066cc; background: #f0f7ff; box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1); }
+        input[type="range"] { padding: 0; cursor: pointer; height: 6px; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #0066cc; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 102, 204, 0.3); }
+        input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #0066cc; cursor: pointer; border: none; box-shadow: 0 2px 6px rgba(0, 102, 204, 0.3); }
+        input[type="color"] { cursor: pointer; height: 40px; padding: 4px; }
+        textarea { resize: vertical; min-height: 60px; font-size: 14px; }
+        .dropzone { border: 2px dashed #ccc; border-radius: 8px; padding: 50px 20px; text-align: center; background: #fafafa; cursor: pointer; transition: all 0.3s ease; margin-bottom: 20px; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .dropzone:hover { border-color: #0066cc; background: #f0f7ff; }
+        .dropzone.dragover { border-color: #0066cc; background: #e6f2ff; transform: scale(1.02); }
+        .dropzone-icon { font-size: 48px; margin-bottom: 12px; }
+        .dropzone-text { font-size: 16px; color: #333; margin-bottom: 8px; font-weight: 600; }
+        .dropzone-hint { font-size: 14px; color: #999; }
+        .hidden-input { display: none; }
+        .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .gallery-item { position: relative; border-radius: 8px; overflow: hidden; background: #e8e8e8; aspect-ratio: 1; border: 1px solid #ddd; cursor: pointer; transition: transform 0.2s; }
+        .gallery-item:hover { transform: scale(1.05); }
+        .gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .action-buttons { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        button { padding: 12px 24px; border: 1px solid #ddd; border-radius: 6px; background: white; color: #333; cursor: pointer; font-size: 14px; font-weight: 600; transition: all 0.2s; -webkit-appearance: none; appearance: none; }
+        button:hover { background: #f0f0f0; border-color: #999; }
+        button:active { transform: scale(0.98); }
+        button.primary { background: #0066cc; color: white; border-color: #0066cc; }
+        button.primary:hover { background: #0052a3; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .progress-section { margin-bottom: 20px; display: none; }
+        .progress-bar { width: 100%; height: 6px; background: #e8e8e8; border-radius: 3px; overflow: hidden; margin-bottom: 10px; }
+        .progress-fill { height: 100%; background: #0066cc; width: 0%; transition: width 0.3s ease; }
+        .status-text { font-size: 14px; color: #666; }
+        .preview-section { margin-bottom: 20px; display: none; padding: 20px; background: #f9f9f9; border-radius: 8px; border: 1px solid #eee; }
+        .preview-title { font-size: 13px; color: #666; margin-bottom: 12px; font-weight: 600; text-transform: uppercase; }
+        .preview-container { border: 1px solid #ddd; border-radius: 8px; padding: 12px; background: white; max-width: 400px; margin: 0 auto; }
+        .preview-container img, .preview-container canvas { max-width: 100%; height: auto; border-radius: 4px; display: block; }
+        .results-section { margin-top: 20px; display: none; }
+        .results-title { font-size: 14px; color: #333; margin-bottom: 16px; font-weight: 600; }
+        .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px; }
+        .result-item { position: relative; border-radius: 8px; overflow: hidden; background: #e8e8e8; aspect-ratio: 1; border: 2px solid #4caf50; }
+        .result-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .result-item .download-btn { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0, 102, 204, 0.9); color: white; border: none; padding: 8px 4px; font-size: 12px; opacity: 0; transition: opacity 0.2s; cursor: pointer; font-weight: 600; }
+        .result-item:hover .download-btn { opacity: 1; }
+        .empty-state { text-align: center; padding: 40px 20px; color: #999; }
+        .footer { padding: 16px; text-align: center; font-size: 12px; color: #999; border-top: 1px solid #eee; }
+        @media (max-width: 768px) {
+            .header h1 { font-size: 24px; }
+            .controls-panel { grid-template-columns: 1fr; }
+            .gallery, .results { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📸 照片批量水印工具</h1>
+            <p>電腦和手機通用版本 - 完全隱私保護</p>
+        </div>
+
+        <div class="content">
+            <div class="info-banner">
+                💡 所有處理都在你的瀏覽器本地進行，完全隱私，不會上傳到任何服務器
+            </div>
+
+            <div class="controls-panel">
+                <div class="control-group">
+                    <label class="control-label">文字內容</label>
+                    <textarea id="watermarkText" placeholder="輸入要添加的文字...">© 2024</textarea>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">字體大小</label>
+                    <input type="number" id="fontSize" min="10" max="200" value="32">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">文字顏色</label>
+                    <input type="color" id="fontColor" value="#FFFFFF">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">透明度</label>
+                    <input type="range" id="opacity" min="0" max="100" value="80" step="5">
+                    <span style="font-size: 12px; color: #999;" id="opacityDisplay">80%</span>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">距右邊 (像素)</label>
+                    <input type="number" id="marginRight" min="0" max="200" value="20">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">距上邊 (像素)</label>
+                    <input type="number" id="marginTop" min="0" max="200" value="20">
+                </div>
+            </div>
+
+            <div class="dropzone" id="dropzone">
+                <div class="dropzone-icon">📁</div>
+                <div class="dropzone-text">拖放照片到這裡</div>
+                <div class="dropzone-hint">或點擊選擇照片 (支援多張)</div>
+            </div>
+
+            <input type="file" id="fileInput" multiple accept="image/*" class="hidden-input">
+
+            <div class="gallery" id="gallery"></div>
+
+            <div class="action-buttons">
+                <button class="primary" id="processBtn" disabled>開始處理</button>
+                <button id="downloadAllBtn" disabled>⬇ 下載全部</button>
+                <button id="clearBtn">清空</button>
+            </div>
+
+            <div class="progress-section" id="progressSection">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="status-text" id="statusText"></div>
+            </div>
+
+            <div class="preview-section" id="previewSection">
+                <div class="preview-title">預覽效果 (第一張):</div>
+                <div class="preview-container" id="previewContainer"></div>
+            </div>
+
+            <div class="results-section" id="resultsSection">
+                <div class="results-title">✓ 處理完成</div>
+                <div class="results" id="results"></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            完全版本 v2.0 | 批量水印 | 本地處理 | 隱私優先
+        </div>
+    </div>
+
+    <script>
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const gallery = document.getElementById('gallery');
+        const processBtn = document.getElementById('processBtn');
+        const downloadAllBtn = document.getElementById('downloadAllBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const statusText = document.getElementById('statusText');
+        const progressFill = document.getElementById('progressFill');
+        const progressSection = document.getElementById('progressSection');
+        const resultsContainer = document.getElementById('results');
+        const resultsSection = document.getElementById('resultsSection');
+        const previewContainer = document.getElementById('previewContainer');
+        const previewSection = document.getElementById('previewSection');
+        const opacityDisplay = document.getElementById('opacityDisplay');
+
+        let images = [];
+        let processedImages = [];
+
+        dropzone.addEventListener('click', () => fileInput.click());
+
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('dragover');
+        });
+
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('dragover');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        document.getElementById('opacity').addEventListener('input', (e) => {
+            opacityDisplay.textContent = e.target.value + '%';
+            updatePreview();
+        });
+
+        document.getElementById('watermarkText').addEventListener('input', updatePreview);
+        document.getElementById('fontSize').addEventListener('change', updatePreview);
+        document.getElementById('fontColor').addEventListener('change', updatePreview);
+        document.getElementById('marginRight').addEventListener('change', updatePreview);
+        document.getElementById('marginTop').addEventListener('change', updatePreview);
+
+        function handleFiles(files) {
+            images = [];
+            processedImages = [];
+            resultsContainer.innerHTML = '';
+            resultsSection.style.display = 'none';
+            gallery.innerHTML = '';
+            progressSection.style.display = 'none';
+            progressFill.style.width = '0%';
+
+            Array.from(files).forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = {
+                        name: file.name,
+                        data: e.target.result
+                    };
+                    images.push(img);
+
+                    const item = document.createElement('div');
+                    item.className = 'gallery-item';
+                    const imgEl = document.createElement('img');
+                    imgEl.src = img.data;
+                    item.appendChild(imgEl);
+                    gallery.appendChild(item);
+
+                    if (images.length === 1) updatePreview();
+                    updateStatus();
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function updatePreview() {
+            if (images.length === 0) {
+                previewSection.style.display = 'none';
+                return;
+            }
+
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const maxWidth = 350;
+                canvas.width = Math.min(img.width, maxWidth);
+                canvas.height = (canvas.width / img.width) * img.height;
+
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, img.width, img.height, 0, 0, canvas.width, canvas.height);
+
+                const scale = canvas.width / img.width;
+                addWatermark(ctx, canvas.width, canvas.height, scale);
+
+                previewContainer.innerHTML = '';
+                previewContainer.appendChild(canvas);
+                previewSection.style.display = 'block';
+            };
+            img.src = images[0].data;
+        }
+
+        function addWatermark(ctx, width, height, scale = 1) {
+            const text = document.getElementById('watermarkText').value || '水印';
+            const fontSize = parseInt(document.getElementById('fontSize').value);
+            const color = document.getElementById('fontColor').value;
+            const opacity = parseInt(document.getElementById('opacity').value) / 100;
+            const marginRight = parseInt(document.getElementById('marginRight').value);
+            const marginTop = parseInt(document.getElementById('marginTop').value);
+
+            ctx.font = `bold ${Math.round(fontSize * scale)}px Arial, sans-serif`;
+            ctx.fillStyle = color;
+            ctx.globalAlpha = opacity;
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+
+            const x = width - Math.round(marginRight * scale);
+            const y = Math.round(marginTop * scale);
+            ctx.fillText(text, x, y);
+            ctx.globalAlpha = 1;
+        }
+
+        function updateStatus() {
+            processBtn.disabled = images.length === 0;
+            statusText.textContent = `已選擇 ${images.length} 張照片`;
+        }
+
+        processBtn.addEventListener('click', async () => {
+            processBtn.disabled = true;
+            processedImages = [];
+            resultsContainer.innerHTML = '';
+            progressSection.style.display = 'block';
+            resultsSection.style.display = 'none';
+
+            for (let i = 0; i < images.length; i++) {
+                await new Promise(resolve => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0);
+                        addWatermark(ctx, canvas.width, canvas.height);
+
+                        canvas.toBlob(blob => {
+                            const url = URL.createObjectURL(blob);
+                            processedImages.push({ name: images[i].name, url: url });
+
+                            const resultItem = document.createElement('div');
+                            resultItem.className = 'result-item';
+                            const resultImg = document.createElement('img');
+                            resultImg.src = url;
+                            resultItem.appendChild(resultImg);
+
+                            const downloadBtn = document.createElement('button');
+                            downloadBtn.className = 'download-btn';
+                            downloadBtn.innerHTML = '⬇ 下載';
+                            downloadBtn.addEventListener('click', (e) => {
+                                e.preventDefault();
+                                downloadImage(images[i].name, url);
+                            });
+                            resultItem.appendChild(downloadBtn);
+
+                            resultsContainer.appendChild(resultItem);
+
+                            progressFill.style.width = ((i + 1) / images.length * 100) + '%';
+                            statusText.textContent = `已處理 ${processedImages.length} / ${images.length}`;
+
+                            if (processedImages.length === images.length) {
+                                statusText.textContent = `✓ 完成！已處理 ${images.length} 張照片`;
+                                downloadAllBtn.disabled = false;
+                                resultsSection.style.display = 'block';
+                            }
+
+                            resolve();
+                        });
+                    };
+                    img.src = images[i].data;
+                });
+            }
+        });
+
+        function downloadImage(name, url) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'watermarked_' + name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        downloadAllBtn.addEventListener('click', () => {
+            processedImages.forEach((img, index) => {
+                setTimeout(() => downloadImage(img.name, img.url), index * 200);
+            });
+        });
+
+        clearBtn.addEventListener('click', () => {
+            images = [];
+            processedImages = [];
+            gallery.innerHTML = '';
+            resultsContainer.innerHTML = '';
+            progressFill.style.width = '0%';
+            statusText.textContent = '';
+            progressSection.style.display = 'none';
+            previewSection.style.display = 'none';
+            resultsSection.style.display = 'none';
+            processBtn.disabled = true;
+            downloadAllBtn.disabled = true;
+            fileInput.value = '';
+        });
+
+        updateStatus();
+    </script>
+</body>
+</html>
